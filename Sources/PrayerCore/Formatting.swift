@@ -1,0 +1,48 @@
+import Foundation
+
+public enum PrayerFormat {
+    /// "14:52" in 24h format.
+    public static func time(_ date: Date, timeZone: TimeZone = .current) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.timeZone = timeZone
+        f.dateFormat = "HH:mm"
+        return f.string(from: date)
+    }
+
+    /// Remaining time, rounded up to the minute: "1h20", "1h05", "45 min", "1 min".
+    public static func countdown(from now: Date, to target: Date) -> String {
+        let seconds = max(0, target.timeIntervalSince(now))
+        let totalMinutes = Int((seconds / 60).rounded(.up))
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        if hours == 0 { return "\(minutes) min" }
+        return String(format: "%dh%02d", hours, minutes)
+    }
+
+    /// Menu bar title, e.g. "Asr 14:52 · −1h20".
+    public static func menuBarTitle(next: PrayerEntry, now: Date, timeZone: TimeZone = .current) -> String {
+        "\(next.name.label) \(time(next.time, timeZone: timeZone)) · −\(countdown(from: now, to: next.time))"
+    }
+
+    /// Hijri date, e.g. "12 Jumada II 1448 AH" (Umm al-Qura calendar).
+    public static func hijri(_ date: Date, timeZone: TimeZone = .current) -> String {
+        var cal = Calendar(identifier: .islamicUmmAlQura)
+        cal.timeZone = timeZone
+        let f = DateFormatter()
+        f.calendar = cal
+        f.locale = Locale(identifier: "en")
+        f.timeZone = timeZone
+        f.dateFormat = "d MMMM y G"
+        return f.string(from: date)
+    }
+
+    /// Gregorian date, e.g. "Thursday 3 December".
+    public static func gregorian(_ date: Date, timeZone: TimeZone = .current) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.timeZone = timeZone
+        f.dateFormat = "EEEE d MMMM"
+        return f.string(from: date)
+    }
+}
