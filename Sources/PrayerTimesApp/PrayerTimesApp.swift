@@ -9,9 +9,11 @@ struct PrayerTimesApp: App {
             MenuView()
                 .environmentObject(state)
         } label: {
-            // Kaaba + "1h20" / "45m" / "now". Prayer name and time are in the dropdown.
+            // Compact: Kaaba + "1h20" / "now". Detailed: "Asr 14:52 · −1h20" (see Settings → General).
             HStack(spacing: 4) {
-                Image(nsImage: KaabaIcon.image)
+                if state.settings.menuBarStyle.showsIcon {
+                    Image(nsImage: KaabaIcon.image)
+                }
                 if !state.menuBarText.isEmpty {
                     Text(state.menuBarText)
                         .monospacedDigit()

@@ -33,6 +33,25 @@ public enum HighLatitudeMode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// What the menu bar item looks like.
+public enum MenuBarStyle: String, Codable, CaseIterable, Identifiable {
+    /// Kaaba icon + "1h20" / "now".
+    case compact
+    /// Text only: "Asr 14:52 · −1h20" / "Asr 14:52 · now".
+    case detailed
+
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .compact: return "Kaaba + countdown"
+        case .detailed: return "Prayer, time + countdown"
+        }
+    }
+
+    /// The Kaaba icon is shown only in the compact style.
+    public var showsIcon: Bool { self == .compact }
+}
+
 /// A fixed location chosen by the user instead of automatic detection.
 public struct ManualLocation: Codable, Equatable {
     public var name: String
@@ -130,6 +149,8 @@ public struct PrayerSettings: Codable, Equatable {
 
     public var calendar: CalendarSettings = .default
 
+    public var menuBarStyle: MenuBarStyle = .compact
+
     public init() {}
 
     public static let `default` = PrayerSettings()
@@ -149,5 +170,6 @@ public struct PrayerSettings: Codable, Equatable {
         reminderMinutes = try c.decodeIfPresent(Int.self, forKey: .reminderMinutes) ?? d.reminderMinutes
         manualLocation = try c.decodeIfPresent(ManualLocation.self, forKey: .manualLocation)
         calendar = try c.decodeIfPresent(CalendarSettings.self, forKey: .calendar) ?? d.calendar
+        menuBarStyle = try c.decodeIfPresent(MenuBarStyle.self, forKey: .menuBarStyle) ?? d.menuBarStyle
     }
 }

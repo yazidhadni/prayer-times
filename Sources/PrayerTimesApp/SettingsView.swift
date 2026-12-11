@@ -228,6 +228,9 @@ struct SettingsView: View {
 
     private var generalSection: some View {
         Section("General") {
+            Picker("Menu bar", selection: $state.settings.menuBarStyle) {
+                ForEach(MenuBarStyle.allCases) { Text($0.label).tag($0) }
+            }
             Toggle("Launch at login", isOn: Binding(
                 get: { state.launchAtLogin },
                 set: { enabled in

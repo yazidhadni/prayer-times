@@ -190,6 +190,23 @@ check(PrayerFormat.menuBarText(.prayerTime(PrayerEntry(name: .asr, time: asr3)),
 check(PrayerFormat.menuBarText(.countdown(PrayerEntry(name: .asr, time: asr3)), now: asr3.addingTimeInterval(-45 * 60))
       == "45m", "text countdown")
 
+// 9. Menu bar style setting.
+let asrEntry = PrayerEntry(name: .asr, time: date(2026, 12, 3, 14, 52))
+let asrCountdown = MenuBarStatus.countdown(asrEntry)
+let asrNow = MenuBarStatus.prayerTime(asrEntry)
+check(PrayerFormat.menuBarText(asrCountdown, style: .compact, now: base, timeZone: paris) == "1h20", "compact style")
+check(PrayerFormat.menuBarText(asrCountdown, style: .detailed, now: base, timeZone: paris) == "Asr 14:52 · −1h20",
+      "detailed style countdown")
+check(PrayerFormat.menuBarText(asrNow, style: .detailed, now: asrEntry.time, timeZone: paris) == "Asr 14:52 · now",
+      "detailed style now")
+check(PrayerFormat.menuBarText(.unavailable, style: .detailed, now: base) == "🕋", "detailed fallback")
+check(PrayerSettings.default.menuBarStyle == .compact, "compact is the default")
+check(decoded.menuBarStyle == .compact, "old saved settings keep compact")
+var detailedSettings = PrayerSettings.default
+detailedSettings.menuBarStyle = .detailed
+check(try! JSONDecoder().decode(PrayerSettings.self, from: JSONEncoder().encode(detailedSettings)) == detailedSettings,
+      "menu bar style round trip")
+
 print("\(passes) passed, \(failures) failed")
 
 extension MenuBarStatus {

@@ -40,6 +40,25 @@ public enum PrayerFormat {
         }
     }
 
+    /// Menu bar text for the chosen style. Compact: "1h20" / "now" (shown next to the Kaaba).
+    /// Detailed: "Asr 14:52 · −1h20" / "Asr 14:52 · now", "🕋" when nothing can be computed.
+    public static func menuBarText(_ status: MenuBarStatus, style: MenuBarStyle, now: Date,
+                                   timeZone: TimeZone = .current) -> String {
+        switch style {
+        case .compact:
+            return menuBarText(status, now: now)
+        case .detailed:
+            switch status {
+            case .prayerTime(let current):
+                return "\(current.name.label) \(time(current.time, timeZone: timeZone)) · now"
+            case .countdown(let next):
+                return menuBarTitle(next: next, now: now, timeZone: timeZone)
+            case .unavailable:
+                return "🕋"
+            }
+        }
+    }
+
     /// Menu bar title, e.g. "Asr 14:52 · −1h20".
     public static func menuBarTitle(next: PrayerEntry, now: Date, timeZone: TimeZone = .current) -> String {
         "\(next.name.label) \(time(next.time, timeZone: timeZone)) · −\(countdown(from: now, to: next.time))"

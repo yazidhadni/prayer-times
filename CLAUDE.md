@@ -35,8 +35,9 @@ Google OAuth setup and the TODO list. iPhone and web versions are planned later.
 - Defaults target the Grande Mosquée de Paris: Fajr 18°, Isha 18°, standard Asr, unconfirmed against the
   official timetable. Don't change defaults without a source; users adjust via angles/offsets.
 - Shuruq is displayed but is not a prayer: no notification, never the "next prayer" or "now", no calendar block.
-- Menu bar label is deliberately minimal: Kaaba template icon (`KaabaIcon`, drawn in code) + compact countdown
-  (`1h20`, `45m`), or `now` for 20 min after a prayer starts. No prayer name or clock time there (they're in the dropdown).
+- Menu bar label has two styles (`MenuBarStyle`, Settings → General). Default `compact`: Kaaba template icon
+  (`KaabaIcon`, drawn in code) + `1h20` / `45m`. `detailed`: text only, `Asr 14:52 · −1h20`. Both show `now`
+  for 20 min after a prayer starts. Keep compact minimal: no prayer name or clock time there.
 - Calendar sync only ever touches its own events, found via the private extended property `prayertimes=1`
   plus a stable `key` (e.g. `jumuah-2026-12-11`). Events are `visibility: private`. Keep it that way.
 - Secrets: `Resources/GoogleOAuth.plist` is gitignored, never commit it. Refresh token lives in the

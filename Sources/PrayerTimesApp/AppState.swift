@@ -93,9 +93,9 @@ final class AppState: ObservableObject {
         return nil
     }
 
-    /// Text next to the Kaaba icon: "1h20", "45m", or "now" during a prayer's first 20 minutes.
+    /// Menu bar text for the chosen style (see `MenuBarStyle`).
     var menuBarText: String {
-        PrayerFormat.menuBarText(status, now: now)
+        PrayerFormat.menuBarText(status, style: settings.menuBarStyle, now: now)
     }
 
     // MARK: Updates
