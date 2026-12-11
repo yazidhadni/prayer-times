@@ -3,3 +3,4 @@ build/
 .deps/
 .DS_Store
 .swiftpm/
+Resources/GoogleOAuth.plist

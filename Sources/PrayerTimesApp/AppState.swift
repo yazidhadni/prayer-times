@@ -20,6 +20,7 @@ final class AppState: ObservableObject {
 
     let location = LocationService()
     let notifications = NotificationService()
+    let calendarSync = CalendarSyncService()
 
     private var timer: Timer?
     private var cancellables = Set<AnyCancellable>()
@@ -48,6 +49,9 @@ final class AppState: ObservableObject {
             .sink { [weak self] _ in Task { @MainActor [weak self] in self?.objectWillChange.send() } }
             .store(in: &cancellables)
         notifications.objectWillChange
+            .sink { [weak self] _ in Task { @MainActor [weak self] in self?.objectWillChange.send() } }
+            .store(in: &cancellables)
+        calendarSync.objectWillChange
             .sink { [weak self] _ in Task { @MainActor [weak self] in self?.objectWillChange.send() } }
             .store(in: &cancellables)
 
@@ -106,7 +110,35 @@ final class AppState: ObservableObject {
         if reschedule || scheduledDay != day {
             scheduledDay = day
             notifications.schedule(calc.upcomingPrayers(from: now, days: 2, at: point), settings: settings, now: now)
+            calendarSync.request(calc.calendarPlan(from: now, at: point))
         }
+    }
+
+    // MARK: Calendar
+
+    var calendarPlan: CalendarPlan { calculator.calendarPlan(from: Date(), at: currentPoint) }
+
+    /// Next Friday prayer block, for the preview in Settings.
+    var nextJumuahBlock: CalendarBlock? {
+        var s = settings
+        s.calendar.jumuah.enabled = true
+        return PrayerCalculator(settings: s).calendarPlan(from: Date(), at: currentPoint)
+            .blocks.first { $0.key.hasPrefix("jumuah-") }
+    }
+
+    func connectGoogle() async {
+        await calendarSync.connect()
+        if calendarSync.auth.isConnected { syncCalendarNow() }
+    }
+
+    func syncCalendarNow() {
+        calendarSync.request(calendarPlan, force: true)
+    }
+
+    /// Removes the app's upcoming events from Google Calendar, then signs out.
+    func disconnectGoogle() async {
+        let plan = calendarPlan
+        await calendarSync.disconnect(windowStart: plan.windowStart, windowEnd: plan.windowEnd)
     }
 
     private func tick() {

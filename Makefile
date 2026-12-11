@@ -52,6 +52,9 @@ app: build
 	cp $(OBJ)/$(APP_NAME) $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
 	cp Resources/Info.plist $(APP_BUNDLE)/Contents/Info.plist
 	cp Resources/AppIcon.icns $(APP_BUNDLE)/Contents/Resources/AppIcon.icns
+	@# Google OAuth client (gitignored). Without it, Google Calendar sync is disabled.
+	if [ -f Resources/GoogleOAuth.plist ]; then cp Resources/GoogleOAuth.plist $(APP_BUNDLE)/Contents/Resources/; \
+	else echo "Note: Resources/GoogleOAuth.plist missing, Google Calendar sync disabled"; fi
 	codesign --force --sign - $(APP_BUNDLE)
 	@echo "Built $(APP_BUNDLE)"
 

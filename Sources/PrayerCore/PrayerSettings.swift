@@ -46,6 +46,70 @@ public struct ManualLocation: Codable, Equatable {
     }
 }
 
+/// One calendar block around a prayer: from `minutesBefore` to `minutesAfter` the prayer time.
+public struct PrayerBlockRule: Codable, Equatable {
+    public var enabled: Bool
+    /// Busy blocks colleagues' scheduling; free is informational only.
+    public var busy: Bool
+    public var minutesBefore: Int
+    public var minutesAfter: Int
+    public var title: String
+
+    public init(enabled: Bool, busy: Bool, minutesBefore: Int, minutesAfter: Int, title: String) {
+        self.enabled = enabled
+        self.busy = busy
+        self.minutesBefore = minutesBefore
+        self.minutesAfter = minutesAfter
+        self.title = title
+    }
+
+    /// Friday prayer: busy by default, neutral title so colleagues don't learn what it is.
+    public static let jumuahDefault = PrayerBlockRule(
+        enabled: false, busy: true, minutesBefore: 30, minutesAfter: 60, title: "Busy")
+
+    public static func dailyDefault(for prayer: PrayerName) -> PrayerBlockRule {
+        PrayerBlockRule(enabled: false, busy: false, minutesBefore: 0, minutesAfter: 15, title: prayer.label)
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = PrayerBlockRule.jumuahDefault
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? d.enabled
+        busy = try c.decodeIfPresent(Bool.self, forKey: .busy) ?? d.busy
+        minutesBefore = try c.decodeIfPresent(Int.self, forKey: .minutesBefore) ?? d.minutesBefore
+        minutesAfter = try c.decodeIfPresent(Int.self, forKey: .minutesAfter) ?? d.minutesAfter
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? d.title
+    }
+}
+
+/// What the app writes to the user's calendar.
+public struct CalendarSettings: Codable, Equatable {
+    /// Friday Dhuhr. When enabled it replaces the Dhuhr rule on Fridays.
+    public var jumuah: PrayerBlockRule = .jumuahDefault
+    /// Daily rules; missing entries mean the default (disabled).
+    public var prayers: [PrayerName: PrayerBlockRule] = [:]
+
+    public init() {}
+
+    public static let `default` = CalendarSettings()
+
+    public func rule(for prayer: PrayerName) -> PrayerBlockRule {
+        prayers[prayer] ?? .dailyDefault(for: prayer)
+    }
+
+    /// True when the app has something to write to the calendar.
+    public var isActive: Bool {
+        jumuah.enabled || PrayerName.allCases.contains { $0.isPrayer && rule(for: $0).enabled }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = CalendarSettings.default
+        jumuah = try c.decodeIfPresent(PrayerBlockRule.self, forKey: .jumuah) ?? d.jumuah
+        prayers = try c.decodeIfPresent([PrayerName: PrayerBlockRule].self, forKey: .prayers) ?? d.prayers
+    }
+}
+
 /// User-adjustable calculation and notification settings.
 public struct PrayerSettings: Codable, Equatable {
     /// Defaults target the Grande Mosquée de Paris (18° / 18°).
@@ -63,6 +127,8 @@ public struct PrayerSettings: Codable, Equatable {
     public var reminderMinutes: Int = 10
 
     public var manualLocation: ManualLocation? = nil
+
+    public var calendar: CalendarSettings = .default
 
     public init() {}
 
@@ -82,5 +148,6 @@ public struct PrayerSettings: Codable, Equatable {
         notifyAtPrayerTime = try c.decodeIfPresent(Bool.self, forKey: .notifyAtPrayerTime) ?? d.notifyAtPrayerTime
         reminderMinutes = try c.decodeIfPresent(Int.self, forKey: .reminderMinutes) ?? d.reminderMinutes
         manualLocation = try c.decodeIfPresent(ManualLocation.self, forKey: .manualLocation)
+        calendar = try c.decodeIfPresent(CalendarSettings.self, forKey: .calendar) ?? d.calendar
     }
 }

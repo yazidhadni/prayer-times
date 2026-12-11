@@ -36,11 +36,14 @@ struct SettingsView: View {
             calculationSection
             offsetsSection
             notificationsSection
+            calendarAccountSection
+            jumuahSection
+            dailyPrayersSection
             locationSection
             generalSection
         }
         .formStyle(.grouped)
-        .frame(width: 440, height: 640)
+        .frame(width: 460, height: 720)
     }
 
     // MARK: Sections
@@ -106,6 +109,89 @@ struct SettingsView: View {
                 }
             }
         }
+    }
+
+    private var calendarAccountSection: some View {
+        Section {
+            if state.calendarSync.auth.config == nil {
+                Text("Google sign-in isn't set up: add Resources/GoogleOAuth.plist and rebuild (see README).")
+                    .foregroundStyle(.orange)
+            } else if state.calendarSync.auth.isConnected {
+                LabeledContent("Google Calendar", value: syncStatus)
+                HStack {
+                    Button("Sync now") { state.syncCalendarNow() }
+                        .disabled(state.calendarSync.isSyncing)
+                    Spacer()
+                    Button("Disconnect") { Task { await state.disconnectGoogle() } }
+                }
+            } else {
+                HStack {
+                    Text("Google Calendar")
+                    Spacer()
+                    Button(state.calendarSync.auth.isConnecting ? "Waiting for browser…" : "Connect") {
+                        Task { await state.connectGoogle() }
+                    }
+                    .disabled(state.calendarSync.auth.isConnecting)
+                }
+            }
+            if let error = state.calendarSync.lastError {
+                Text(error).foregroundStyle(.red)
+            }
+        } header: {
+            Text("Calendar")
+        } footer: {
+            Text("Events are private: people who can see your calendar only see you as busy, never the title. Disconnecting removes upcoming events.")
+        }
+    }
+
+    private var jumuahSection: some View {
+        Section {
+            Toggle("Block Friday prayer (Jumu'ah)", isOn: $state.settings.calendar.jumuah.enabled)
+            if state.settings.calendar.jumuah.enabled {
+                BlockRuleEditor(rule: $state.settings.calendar.jumuah, anchor: "Dhuhr")
+                if let block = state.nextJumuahBlock {
+                    LabeledContent("Next", value: blockSummary(block))
+                }
+            }
+        } footer: {
+            Text("Every Friday, around Dhuhr, for the next 8 weeks so colleagues can't book a meeting over it.")
+        }
+    }
+
+    private var dailyPrayersSection: some View {
+        Section {
+            ForEach(PrayerName.allCases.filter(\.isPrayer)) { prayer in
+                Toggle(prayer.label, isOn: ruleBinding(prayer).enabled)
+                if state.settings.calendar.rule(for: prayer).enabled {
+                    BlockRuleEditor(rule: ruleBinding(prayer), anchor: prayer.label)
+                        .padding(.leading, 16)
+                }
+            }
+        } header: {
+            Text("Daily prayers in calendar")
+        } footer: {
+            Text("Next 2 weeks. On Fridays, the Jumu'ah block replaces Dhuhr when enabled.")
+        }
+    }
+
+    private var syncStatus: String {
+        if state.calendarSync.isSyncing { return "Syncing…" }
+        guard let last = state.calendarSync.lastSync else { return "Connected" }
+        return "Synced at \(PrayerFormat.time(last))"
+    }
+
+    private func blockSummary(_ block: CalendarBlock) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_GB")
+        f.dateFormat = "EEE d MMM"
+        return "\(f.string(from: block.start)) · \(PrayerFormat.time(block.start))–\(PrayerFormat.time(block.end))"
+    }
+
+    private func ruleBinding(_ prayer: PrayerName) -> Binding<PrayerBlockRule> {
+        Binding(
+            get: { state.settings.calendar.rule(for: prayer) },
+            set: { state.settings.calendar.prayers[prayer] = $0 }
+        )
     }
 
     private var locationSection: some View {
@@ -190,5 +276,22 @@ struct SettingsView: View {
                 searchError = "Search failed (needs internet): \(error.localizedDescription)"
             }
         }
+    }
+}
+
+/// Busy/free, minutes before/after the prayer time, and event title.
+private struct BlockRuleEditor: View {
+    @Binding var rule: PrayerBlockRule
+    let anchor: String
+
+    var body: some View {
+        Toggle("Show as busy", isOn: $rule.busy)
+        Stepper(value: $rule.minutesBefore, in: 0...120, step: 5) {
+            LabeledContent("Before \(anchor)", value: "\(rule.minutesBefore) min")
+        }
+        Stepper(value: $rule.minutesAfter, in: 0...180, step: 5) {
+            LabeledContent("After \(anchor)", value: "\(rule.minutesAfter) min")
+        }
+        TextField("Event title", text: $rule.title)
     }
 }

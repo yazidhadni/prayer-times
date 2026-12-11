@@ -65,7 +65,7 @@ public struct PrayerCalculator {
         self.timeZone = timeZone
     }
 
-    private var calendar: Calendar {
+    var calendar: Calendar {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = timeZone
         return cal

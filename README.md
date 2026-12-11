@@ -8,6 +8,9 @@ Native macOS menu bar app showing daily prayer times, computed offline.
 - Location detected automatically (last known place remembered; Paris fallback), or set manually
 - Recalculates at midnight, on wake, on time zone change and when you move
 - Launch at login toggle
+- Google Calendar sync (optional): a busy block around Friday prayer (Jumu'ah) so colleagues
+  can't book meetings over it, and optionally other prayers, each busy or free with its own
+  minutes before/after. Events are private: others only see "busy".
 
 Calculation uses [adhan-swift](https://github.com/batoulapps/adhan-swift) with custom
 angles. Defaults target the Grande Mosquée de Paris (Fajr 18°, Isha 18°, standard Asr);
@@ -26,6 +29,29 @@ make install   # build and copy to /Applications
 make run       # install and launch
 ```
 
+## Google Calendar setup
+
+The app talks to the Google Calendar API directly and needs your own OAuth client:
+
+1. [Google Cloud console](https://console.cloud.google.com/): create a project and enable the **Google Calendar API**.
+2. **OAuth consent screen**: External, add the scope `.../auth/calendar.events`, add yourself as a test user,
+   then **Publish app** (Production). In Testing mode Google expires the refresh token after 7 days and you'd
+   have to reconnect every week. The app stays unverified: Google shows a warning at sign-in (fine for
+   personal use, up to 100 users).
+3. **Credentials → Create OAuth client ID → Desktop app**.
+4. `cp Resources/GoogleOAuth.example.plist Resources/GoogleOAuth.plist` and fill in the client ID and secret
+   (the file is gitignored), then `make run`.
+5. Settings → Calendar → Connect, then enable "Block Friday prayer (Jumu'ah)".
+
+How it behaves:
+
+- Events go to your primary calendar: Jumu'ah blocks 8 weeks ahead, daily prayers 2 weeks ahead.
+  Times follow location, angle and offset changes; sync runs on launch, at midnight, on wake and on settings change.
+- Each event is marked with a private extended property, so the app only ever touches its own events.
+- Deleting a generated event in Google gets it recreated at the next sync: turn the rule off instead.
+- Disconnect removes upcoming generated events, then revokes access. The refresh token is stored in the Keychain.
+- With the ad-hoc signature, macOS may ask again for Keychain access after a rebuild.
+
 ## Layout
 
 - `Sources/PrayerCore`: platform-independent calculation and formatting (reusable for iOS)
@@ -40,5 +66,7 @@ make run       # install and launch
 - [ ] Check the Hijri date against the mosque's calendar (Umm al-Qura can differ by a day)
 - [ ] Free disk space, update Command Line Tools (≥ 15.3), then build with SwiftPM (`swift build`) again and drop the `swiftc` workaround in the Makefile
 - [ ] Real code signing (Apple developer ID) so macOS stops asking again for location/notification permission after each rebuild
+- [ ] Outlook / Microsoft 365 calendar (Microsoft Graph), reusing `CalendarPlan` from `PrayerCore`
+- [ ] Calendar.app (iCloud, Exchange, any CalDAV account) via EventKit, reusing `CalendarPlan`
 - [ ] iPhone app reusing `PrayerCore`
 - [ ] Web version

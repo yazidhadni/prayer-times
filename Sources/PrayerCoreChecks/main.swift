@@ -84,7 +84,63 @@ check(decoded.fajrAngle == 15 && decoded.ishaAngle == 18 && decoded.reminderMinu
 let roundTrip = try! JSONDecoder().decode(PrayerSettings.self, from: JSONEncoder().encode(shifted))
 check(roundTrip == shifted, "settings round trip")
 
-// 6. Formatting.
+// 6. Calendar plan.
+// 2026-12-07 is a Monday; Fridays in the window: Dec 11, 18, 25, ...
+let monday = date(2026, 12, 7, 0, 0)
+check(calc.calendarPlan(from: monday, at: .paris).blocks.isEmpty, "calendar off by default")
+let oldJSON = try! JSONDecoder().decode(PrayerSettings.self, from: partial)
+check(oldJSON.calendar == .default, "settings without calendar key decode to defaults")
+
+var jumuahOn = PrayerSettings.default
+jumuahOn.calendar.jumuah.enabled = true
+let jPlan = PrayerCalculator(settings: jumuahOn, timeZone: paris).calendarPlan(from: monday, at: .paris)
+check(jPlan.blocks.count == 8, "8 Friday blocks over 8 weeks, got \(jPlan.blocks.count)")
+check(jPlan.blocks.allSatisfy { cal.component(.weekday, from: $0.start) == 6 }, "Jumu'ah blocks only on Fridays")
+check(jPlan.blocks.allSatisfy { $0.busy && $0.title == "Busy" && $0.key.hasPrefix("jumuah-") }, "Jumu'ah block defaults")
+let dec11Dhuhr = calc.schedule(for: date(2026, 12, 11), at: .paris)!.time(of: .dhuhr)!
+let firstJ = jPlan.blocks[0]
+check(firstJ.key == "jumuah-2026-12-11", "first key, got \(firstJ.key)")
+check(firstJ.start == dec11Dhuhr.addingTimeInterval(-30 * 60) && firstJ.end == dec11Dhuhr.addingTimeInterval(60 * 60),
+      "Jumu'ah = Dhuhr−30 → Dhuhr+60, got \(hm(firstJ.start))–\(hm(firstJ.end))")
+print("Jumu'ah 2026-12-11: \(hm(firstJ.start))–\(hm(firstJ.end)) (Dhuhr \(hm(dec11Dhuhr)))")
+
+jumuahOn.calendar.jumuah.minutesBefore = 15
+jumuahOn.calendar.jumuah.minutesAfter = 45
+let custom = PrayerCalculator(settings: jumuahOn, timeZone: paris).calendarPlan(from: monday, at: .paris).blocks[0]
+check(custom.start == dec11Dhuhr.addingTimeInterval(-15 * 60) && custom.end == dec11Dhuhr.addingTimeInterval(45 * 60),
+      "custom Jumu'ah window")
+
+// Daily rules: Dhuhr + Asr, busy; Friday Dhuhr replaced by Jumu'ah.
+var daily = jumuahOn
+var dhuhrRule = PrayerBlockRule.dailyDefault(for: .dhuhr)
+dhuhrRule.enabled = true
+dhuhrRule.busy = true
+daily.calendar.prayers[.dhuhr] = dhuhrRule
+var asrRule = PrayerBlockRule.dailyDefault(for: .asr)
+asrRule.enabled = true
+daily.calendar.prayers[.asr] = asrRule
+let dPlan = PrayerCalculator(settings: daily, timeZone: paris).calendarPlan(from: monday, at: .paris)
+let dhuhrKeys = dPlan.blocks.filter { $0.key.hasPrefix("dhuhr-") }
+let asrKeys = dPlan.blocks.filter { $0.key.hasPrefix("asr-") }
+check(asrKeys.count == 14, "Asr on 14 days, got \(asrKeys.count)")
+check(dhuhrKeys.count == 12, "Dhuhr on 14 days minus 2 Fridays, got \(dhuhrKeys.count)")
+check(!dPlan.blocks.contains { $0.key.hasPrefix("dhuhr-2026-12-11") }, "Friday Dhuhr replaced by Jumu'ah")
+check(dhuhrKeys.allSatisfy(\.busy) && asrKeys.allSatisfy { !$0.busy }, "busy flag per rule")
+check(asrKeys.allSatisfy { $0.title == "Asr" && $0.end.timeIntervalSince($0.start) == 15 * 60 }, "Asr default 0/15 block")
+check(!dPlan.blocks.contains { $0.key.hasPrefix("sunrise") || $0.key.hasPrefix("fajr") }, "only enabled prayers")
+
+// Friday Dhuhr follows the daily rule when Jumu'ah is off.
+daily.calendar.jumuah.enabled = false
+let noJ = PrayerCalculator(settings: daily, timeZone: paris).calendarPlan(from: monday, at: .paris)
+check(noJ.blocks.contains { $0.key == "dhuhr-2026-12-11" }, "Friday Dhuhr uses daily rule without Jumu'ah")
+
+// Finished blocks are left out.
+let afterDhuhr = date(2026, 12, 11, 16, 0)
+let laterPlan = PrayerCalculator(settings: jumuahOn, timeZone: paris).calendarPlan(from: afterDhuhr, at: .paris)
+check(laterPlan.blocks.first?.key == "jumuah-2026-12-18", "past Jumu'ah dropped")
+check(try! JSONDecoder().decode(PrayerSettings.self, from: JSONEncoder().encode(daily)) == daily, "calendar round trip")
+
+// 7. Formatting.
 let base = date(2026, 12, 3, 13, 32)
 check(PrayerFormat.countdown(from: base, to: base.addingTimeInterval(80 * 60)) == "1h20", "1h20")
 check(PrayerFormat.countdown(from: base, to: base.addingTimeInterval(65 * 60)) == "1h05", "1h05")
