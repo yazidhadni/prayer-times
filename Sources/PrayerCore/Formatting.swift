@@ -20,6 +20,26 @@ public enum PrayerFormat {
         return String(format: "%dh%02d", hours, minutes)
     }
 
+    /// Short countdown for the menu bar, rounded up to the minute: "1h20", "2h00", "45m", "1m".
+    public static func compactCountdown(from now: Date, to target: Date) -> String {
+        let seconds = max(0, target.timeIntervalSince(now))
+        let totalMinutes = Int((seconds / 60).rounded(.up))
+        let hours = totalMinutes / 60
+        let minutes = totalMinutes % 60
+        if hours == 0 { return "\(minutes)m" }
+        return String(format: "%dh%02d", hours, minutes)
+    }
+
+    /// Menu bar text next to the Kaaba icon: "now" during a prayer's first
+    /// minutes, otherwise the time left before the next prayer.
+    public static func menuBarText(_ status: MenuBarStatus, now: Date) -> String {
+        switch status {
+        case .prayerTime: return "now"
+        case .countdown(let next): return compactCountdown(from: now, to: next.time)
+        case .unavailable: return ""
+        }
+    }
+
     /// Menu bar title, e.g. "Asr 14:52 · −1h20".
     public static func menuBarTitle(next: PrayerEntry, now: Date, timeZone: TimeZone = .current) -> String {
         "\(next.name.label) \(time(next.time, timeZone: timeZone)) · −\(countdown(from: now, to: next.time))"

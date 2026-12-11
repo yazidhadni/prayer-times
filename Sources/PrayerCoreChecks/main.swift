@@ -151,5 +151,51 @@ let title = PrayerFormat.menuBarTitle(next: PrayerEntry(name: .asr, time: date(2
 check(title == "Asr 14:52 · −1h20", "menu bar title, got \(title)")
 print("Hijri 2026-12-03: \(PrayerFormat.hijri(date(2026, 12, 3), timeZone: paris))")
 
+// 8. Menu bar: compact countdown and "now" window.
+check(PrayerFormat.compactCountdown(from: base, to: base.addingTimeInterval(80 * 60)) == "1h20", "compact 1h20")
+check(PrayerFormat.compactCountdown(from: base, to: base.addingTimeInterval(120 * 60)) == "2h00", "compact 2h00")
+check(PrayerFormat.compactCountdown(from: base, to: base.addingTimeInterval(45 * 60)) == "45m", "compact 45m")
+check(PrayerFormat.compactCountdown(from: base, to: base.addingTimeInterval(30)) == "1m", "compact rounds up")
+
+let asr3 = dec3.time(of: .asr)!
+let maghrib3 = dec3.time(of: .maghrib)!
+let isha3 = dec3.time(of: .isha)!
+let fajr3 = dec3.time(of: .fajr)!
+let sunrise3 = dec3.time(of: .sunrise)!
+
+check(calc.menuBarStatus(at: asr3, at: .paris) == .prayerTime(PrayerEntry(name: .asr, time: asr3)), "now at exact Asr")
+check(calc.menuBarStatus(at: asr3.addingTimeInterval(19 * 60), at: .paris)
+      == .prayerTime(PrayerEntry(name: .asr, time: asr3)), "still now 19 min after Asr")
+check(calc.menuBarStatus(at: asr3.addingTimeInterval(20 * 60), at: .paris)
+      == .countdown(PrayerEntry(name: .maghrib, time: maghrib3)), "countdown 20 min after Asr")
+check(calc.menuBarStatus(at: asr3.addingTimeInterval(-60), at: .paris)
+      == .countdown(PrayerEntry(name: .asr, time: asr3)), "countdown just before Asr")
+check(calc.menuBarStatus(at: sunrise3.addingTimeInterval(60), at: .paris)
+      == .countdown(PrayerEntry(name: .dhuhr, time: dec3.time(of: .dhuhr)!)), "Shuruq never shows now")
+check(calc.menuBarStatus(at: fajr3.addingTimeInterval(5 * 60), at: .paris)
+      == .prayerTime(PrayerEntry(name: .fajr, time: fajr3)), "now after Fajr")
+
+// Isha late enough that its window crosses midnight (midsummer).
+let jun21 = calc.schedule(for: date(2026, 6, 21), at: .paris)!
+let ishaJun = jun21.time(of: .isha)!
+let afterMidnight = date(2026, 6, 22, 0, 0)
+if afterMidnight.timeIntervalSince(ishaJun) < PrayerCalculator.prayerTimeWindow {
+    check(calc.menuBarStatus(at: afterMidnight, at: .paris) == .prayerTime(PrayerEntry(name: .isha, time: ishaJun)),
+          "Isha now window crosses midnight")
+}
+check(calc.menuBarStatus(at: isha3.addingTimeInterval(3 * 3600), at: .paris).isCountdown(to: .fajr),
+      "late night counts down to tomorrow's Fajr")
+
+check(PrayerFormat.menuBarText(.prayerTime(PrayerEntry(name: .asr, time: asr3)), now: asr3) == "now", "text now")
+check(PrayerFormat.menuBarText(.countdown(PrayerEntry(name: .asr, time: asr3)), now: asr3.addingTimeInterval(-45 * 60))
+      == "45m", "text countdown")
+
 print("\(passes) passed, \(failures) failed")
+
+extension MenuBarStatus {
+    func isCountdown(to name: PrayerName) -> Bool {
+        if case .countdown(let e) = self { return e.name == name }
+        return false
+    }
+}
 exit(failures == 0 ? 0 : 1)

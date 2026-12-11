@@ -55,6 +55,16 @@ public struct GeoPoint: Codable, Equatable {
     public static let paris = GeoPoint(latitude: 48.8566, longitude: 2.3522)
 }
 
+/// What the menu bar shows.
+public enum MenuBarStatus: Equatable {
+    /// A prayer started less than `PrayerCalculator.prayerTimeWindow` ago.
+    case prayerTime(PrayerEntry)
+    /// Waiting for the next prayer.
+    case countdown(PrayerEntry)
+    /// No times could be computed (e.g. invalid location).
+    case unavailable
+}
+
 /// Offline prayer-time calculation (wraps the Adhan library).
 public struct PrayerCalculator {
     public var settings: PrayerSettings
@@ -126,6 +136,24 @@ public struct PrayerCalculator {
             }
         }
         return nil
+    }
+
+    /// How long the menu bar shows "now" after a prayer starts.
+    public static let prayerTimeWindow: TimeInterval = 20 * 60
+
+    /// "now" for `prayerTimeWindow` after a prayer starts, else a countdown to the next one.
+    /// Isha's window can run past midnight, so yesterday's schedule is checked too.
+    public func menuBarStatus(at now: Date, at location: GeoPoint) -> MenuBarStatus {
+        for offset in [0, -1] {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: now),
+                  let schedule = schedule(for: day, at: location) else { continue }
+            if let current = schedule.entries.last(where: { $0.name.isPrayer && $0.time <= now }),
+               now.timeIntervalSince(current.time) < Self.prayerTimeWindow {
+                return .prayerTime(current)
+            }
+        }
+        if let next = nextPrayer(after: now, at: location) { return .countdown(next) }
+        return .unavailable
     }
 
     /// All prayers (Shuruq excluded) from `now` over the next `days` days.

@@ -17,6 +17,7 @@ final class AppState: ObservableObject {
     @Published private(set) var now = Date()
     @Published private(set) var today: DaySchedule?
     @Published private(set) var next: PrayerEntry?
+    @Published private(set) var status: MenuBarStatus = .unavailable
 
     let location = LocationService()
     let notifications = NotificationService()
@@ -92,9 +93,9 @@ final class AppState: ObservableObject {
         return nil
     }
 
-    var menuBarTitle: String {
-        guard let next else { return "🕋" }
-        return PrayerFormat.menuBarTitle(next: next, now: now)
+    /// Text next to the Kaaba icon: "1h20", "45m", or "now" during a prayer's first 20 minutes.
+    var menuBarText: String {
+        PrayerFormat.menuBarText(status, now: now)
     }
 
     // MARK: Updates
@@ -105,6 +106,7 @@ final class AppState: ObservableObject {
         let calc = calculator
         today = calc.schedule(for: now, at: point)
         next = calc.nextPrayer(after: now, at: point)
+        status = calc.menuBarStatus(at: now, at: point)
 
         let day = Calendar.current.startOfDay(for: now)
         if reschedule || scheduledDay != day {
