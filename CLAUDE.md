@@ -34,7 +34,9 @@ Google OAuth setup and the TODO list. iPhone and web versions are planned later.
   adding a field never wipes saved settings. Keep that pattern for new fields.
 - Defaults target the Grande Mosquée de Paris: Fajr 18°, Isha 18°, standard Asr, unconfirmed against the
   official timetable. Don't change defaults without a source; users adjust via angles/offsets.
-- Shuruq is displayed but is not a prayer: no notification, never the "next prayer", no calendar block.
+- Shuruq is displayed but is not a prayer: no notification, never the "next prayer" or "now", no calendar block.
+- Menu bar label is deliberately minimal: Kaaba template icon (`KaabaIcon`, drawn in code) + compact countdown
+  (`1h20`, `45m`), or `now` for 20 min after a prayer starts. No prayer name or clock time there (they're in the dropdown).
 - Calendar sync only ever touches its own events, found via the private extended property `prayertimes=1`
   plus a stable `key` (e.g. `jumuah-2026-12-11`). Events are `visibility: private`. Keep it that way.
 - Secrets: `Resources/GoogleOAuth.plist` is gitignored, never commit it. Refresh token lives in the
@@ -47,3 +49,6 @@ Google OAuth setup and the TODO list. iPhone and web versions are planned later.
   helper push as the personal `yazidhadni` account. Never use a work account/identity here and don't
   change the global gh active account.
 - Commit or push only when asked.
+- Work on a branch for changes the user may want to revert.
+- Always rebase, never create merge commits: rebase the branch onto `main`, then fast-forward
+  (`git merge --ff-only`). Repo config enforces it (`pull.rebase=true`, `merge.ff=only`).
