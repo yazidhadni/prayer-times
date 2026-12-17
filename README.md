@@ -21,20 +21,18 @@ angles, high-latitude rule and per-prayer minute offsets are adjustable in Setti
 **[Download PrayerTimes.dmg](https://github.com/yazidhadni/prayer-times/releases/latest/download/PrayerTimes.dmg)**:
 macOS 13 or later, Apple silicon and Intel. No GitHub account or developer tools needed.
 
+**Step-by-step guide, including the Apple warning: [Install Prayer Times on a Mac](docs/install-mac.md).**
+
+In short:
+
 1. Open `PrayerTimes.dmg` and drag **PrayerTimes** onto the **Applications** folder.
-   Install it there before opening it; launch at login needs it.
 2. Open PrayerTimes from Applications. The app isn't notarized by Apple yet, so macOS blocks it the first
    time ("Apple could not verify…"). Click **Done**.
 3. Open **System Settings → Privacy & Security**, scroll down to "PrayerTimes was blocked…", click
-   **Open Anyway** and enter your Mac password. This is only needed once.
-   (On macOS 13 and 14, right-click the app → **Open** also works.)
-4. Allow **Location** (used only to compute prayer times, never leaves your Mac) and **Notifications**.
+   **Open Anyway** and enter your Mac password. Only needed once.
+4. Allow **Location** and **Notifications**. The app lives in the menu bar (Kaaba icon and countdown).
 
-The app has no window and no Dock icon: it lives in the menu bar (Kaaba icon and countdown). On a MacBook
-with a full menu bar it can hide behind the notch. Google Calendar sync isn't included in the download.
-
-If step 3 doesn't show "Open Anyway", this Terminal command removes the download flag instead:
-`xattr -dr com.apple.quarantine /Applications/PrayerTimes.app`
+Google Calendar sync isn't included in the download.
 
 ## Build from source
 
