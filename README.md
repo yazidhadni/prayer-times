@@ -16,18 +16,67 @@ Calculation uses [adhan-swift](https://github.com/batoulapps/adhan-swift) with c
 angles. Defaults target the Grande Mosquée de Paris (Fajr 18°, Isha 18°, standard Asr);
 angles, high-latitude rule and per-prayer minute offsets are adjustable in Settings.
 
-## Requirements
+## Download
+
+**[Download PrayerTimes.dmg](https://github.com/yazidhadni/prayer-times/releases/latest/download/PrayerTimes.dmg)**:
+macOS 13 or later, Apple silicon and Intel. No GitHub account or developer tools needed.
+
+1. Open `PrayerTimes.dmg` and drag **PrayerTimes** onto the **Applications** folder.
+   Install it there before opening it; launch at login needs it.
+2. Open PrayerTimes from Applications. The app isn't notarized by Apple yet, so macOS blocks it the first
+   time ("Apple could not verify…"). Click **Done**.
+3. Open **System Settings → Privacy & Security**, scroll down to "PrayerTimes was blocked…", click
+   **Open Anyway** and enter your Mac password. This is only needed once.
+   (On macOS 13 and 14, right-click the app → **Open** also works.)
+4. Allow **Location** (used only to compute prayer times, never leaves your Mac) and **Notifications**.
+
+The app has no window and no Dock icon: it lives in the menu bar (Kaaba icon and countdown). On a MacBook
+with a full menu bar it can hide behind the notch. Google Calendar sync isn't included in the download.
+
+If step 3 doesn't show "Open Anyway", this Terminal command removes the download flag instead:
+`xattr -dr com.apple.quarantine /Applications/PrayerTimes.app`
+
+## Build from source
 
 macOS 13+ and Command Line Tools (Xcode not needed). The Makefile calls `swiftc` directly, which sidesteps the SwiftPM bug in Command Line Tools 15.0.
-
-## Commands
 
 ```sh
 make check     # run calculation checks
 make app       # build build/PrayerTimes.app (ad-hoc signed)
 make install   # build and copy to /Applications
 make run       # install and launch
+make dmg       # build build/PrayerTimes.dmg to share: universal, no Google OAuth client
 ```
+
+### Troubleshooting
+
+Command Line Tools 16 can fail on any Swift file, before the app's own code, with:
+
+```
+error: redefinition of module 'SwiftBridging'
+error: failed to build module 'Foundation'; this SDK is not supported by the compiler
+```
+
+It's a bug in Apple's tools: they ship two files that define the same module. The SDK message is a side effect
+of the first error. Reinstalling Command Line Tools doesn't fix it; renaming the duplicate does:
+
+```sh
+sudo mv /Library/Developer/CommandLineTools/usr/include/swift/module.modulemap \
+        /Library/Developer/CommandLineTools/usr/include/swift/module.modulemap.bak
+rm -rf build && make run
+```
+
+A Command Line Tools update may bring the file back. Or skip building and use the [download](#download).
+
+## Releasing
+
+```sh
+make check && make dmg
+gh release create vX.Y.Z build/PrayerTimes.dmg --title "Prayer Times X.Y.Z" --notes "…"
+```
+
+Bump `CFBundleShortVersionString` in `Resources/Info.plist` first. Keep the asset name `PrayerTimes.dmg`:
+the download link above (`releases/latest/download/PrayerTimes.dmg`) always points to the newest release.
 
 ## Google Calendar setup
 
@@ -69,7 +118,7 @@ Cross-platform distribution (download page, Windows, Linux): see [docs/cross-pla
 - [ ] Free disk space, update Command Line Tools (≥ 15.3), then build with SwiftPM (`swift build`) again and drop the `swiftc` workaround in the Makefile
 - [ ] Real code signing (Apple developer ID) so macOS stops asking again for location/notification permission after each rebuild
 - [ ] Public macOS download: Developer ID signing + notarization (Apple Developer Program, $99/yr) so a downloaded `.dmg` opens without Gatekeeper warnings; optional auto-update with Sparkle
-- [ ] Landing page to download the app (e.g. GitHub Pages). The repo is private, so release files must be hosted publicly elsewhere or the repo made public
+- [ ] Landing page to download the app (e.g. GitHub Pages), linking to `https://github.com/yazidhadni/prayer-times/releases/latest/download/PrayerTimes.dmg`
 - [ ] Google OAuth app verification (calendar is a sensitive scope): until verified, other users see an "unverified app" warning and are capped at 100. Or keep calendar sync opt-in
 - [ ] Outlook / Microsoft 365 calendar (Microsoft Graph), reusing `CalendarPlan` from `PrayerCore`
 - [ ] Calendar.app (iCloud, Exchange, any CalDAV account) via EventKit, reusing `CalendarPlan`

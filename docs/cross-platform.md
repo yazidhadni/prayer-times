@@ -13,8 +13,11 @@ Nothing here is built yet; the matching items are in the README TODO.
 
 ## macOS distribution
 
-- Today the app is ad-hoc signed. A downloaded copy is blocked by Gatekeeper ("can't be opened" /
-  "app is damaged"); users would have to go through System Settings → Privacy & Security → Open Anyway.
+- `make dmg` builds a universal `.dmg` (no Google OAuth client), published as a GitHub Release; see the
+  README Download section. It is ad-hoc signed, so the first launch is blocked by Gatekeeper and users go
+  through System Settings → Privacy & Security → Open Anyway once.
+- Building from source isn't a fallback for non-developers: it needs Command Line Tools, and CLT 16 breaks
+  on a duplicate `SwiftBridging` module map (see README Troubleshooting).
 - Fix: Apple Developer Program (about $99/yr), Developer ID signing and notarization. The app then opens normally.
 - Optional auto-update with Sparkle.
 
@@ -84,5 +87,5 @@ The app uses SwiftUI `MenuBarExtra`, which exists only on macOS. Swift runs on W
   installs an extension.
 - **Google Calendar**: the calendar scope is "sensitive". Until Google verifies the OAuth app, other users see
   an "unverified app" warning and are capped at 100. Option: keep calendar sync opt-in / advanced.
-- **Hosting**: the repo is private, so its release files can't be downloaded publicly. Make the repo public or
-  host the files elsewhere (GitHub Pages site + public releases repo, Cloudflare R2…).
+- **Hosting**: the repo is public, so GitHub Release files download without an account. A landing page
+  (e.g. GitHub Pages) can link to `releases/latest/download/PrayerTimes.dmg`, which always serves the newest release.

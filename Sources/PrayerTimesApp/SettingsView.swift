@@ -114,8 +114,8 @@ struct SettingsView: View {
     private var calendarAccountSection: some View {
         Section {
             if state.calendarSync.auth.config == nil {
-                Text("Google sign-in isn't set up: add Resources/GoogleOAuth.plist and rebuild (see README).")
-                    .foregroundStyle(.orange)
+                Text("Google Calendar sync isn't available in this version.")
+                    .foregroundStyle(.secondary)
             } else if state.calendarSync.auth.isConnected {
                 LabeledContent("Google Calendar", value: syncStatus)
                 HStack {

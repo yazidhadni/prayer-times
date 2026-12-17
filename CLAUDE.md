@@ -14,6 +14,11 @@ Google OAuth setup and the TODO list. iPhone and web versions are planned later.
 - `make app`: builds `build/PrayerTimes.app`, ad-hoc signed, with a timestamp `CFBundleVersion`. `make run` installs
   to /Applications and launches. Install also re-registers the app with LaunchServices (unregisters the `build/`
   copy) and restarts Notification Center, which otherwise keeps showing a stale cached icon.
+- `make dmg`: builds `build/PrayerTimes.dmg` for sharing: universal (arm64 + x86_64 via `lipo`), never includes
+  `GoogleOAuth.plist`, drag-to-Applications layout. Released as a GitHub Release asset that must stay named
+  `PrayerTimes.dmg` (the README and future landing page link to `releases/latest/download/PrayerTimes.dmg`).
+  Release steps are in the README. Recipients shouldn't build from source: CLT 16 breaks on a duplicate
+  `SwiftBridging` module map.
 - `make icon`: regenerates `Resources/AppIcon.icns` from `scripts/AppIcon.swift` (vector drawing). The .icns is committed.
 - adhan-swift 1.5.0 is cloned into `.deps/` by the Makefile. Its `CalculationParameters` angle initializers
   are internal: start from `CalculationMethod.other.params` and set the public fields.
@@ -49,7 +54,7 @@ Google OAuth setup and the TODO list. iPhone and web versions are planned later.
 
 ## Git
 
-- Personal project: repo `yazidhadni/prayer-times` (private). The repo-local git identity and credential
+- Personal project: repo `yazidhadni/prayer-times` (public). The repo-local git identity and credential
   helper push as the personal `yazidhadni` account. Never use a work account/identity here and don't
   change the global gh active account.
 - Commit or push only when asked.

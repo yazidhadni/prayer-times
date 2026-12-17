@@ -9,8 +9,15 @@ OBJ        := build/obj
 APP_BUNDLE := build/$(APP_NAME).app
 INSTALL_TO := /Applications/$(APP_NAME).app
 LSREGISTER := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+# Executable put in the bundle, and whether the Google OAuth client goes in too.
+# `dmg` overrides both to ship a universal binary without the OAuth client.
+BIN        := $(OBJ)/$(APP_NAME)
+WITH_OAUTH := 1
+# No version in the name: the "latest release" download link stays stable.
+DMG        := build/$(APP_NAME).dmg
 
-TARGET     := -target $(shell uname -m)-apple-macos13.0
+ARCH       := $(shell uname -m)
+TARGET     := -target $(ARCH)-apple-macos13.0
 SWIFTC     := swiftc $(TARGET) -O
 LIB_FLAGS  := -parse-as-library -emit-library -static -emit-module
 
@@ -19,7 +26,7 @@ CORE_SRC   := $(wildcard Sources/PrayerCore/*.swift)
 APP_SRC    := $(wildcard Sources/PrayerTimesApp/*.swift)
 CHECKS_SRC := $(wildcard Sources/PrayerCoreChecks/*.swift)
 
-.PHONY: all build app install run check clean icon
+.PHONY: all build app install run check clean icon dmg
 
 all: app
 
@@ -47,19 +54,34 @@ check: $(OBJ)/checks
 	$(OBJ)/checks
 
 # Assemble a signed .app bundle (ad-hoc signature, no Xcode needed).
-app: build
+app: $(BIN)
 	rm -rf $(APP_BUNDLE)
 	mkdir -p $(APP_BUNDLE)/Contents/MacOS $(APP_BUNDLE)/Contents/Resources
-	cp $(OBJ)/$(APP_NAME) $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
+	cp $(BIN) $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
 	cp Resources/Info.plist $(APP_BUNDLE)/Contents/Info.plist
 	@# Fresh build number so LaunchServices / Notification Center drop their cached icon.
 	/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $$(date +%Y%m%d%H%M%S)" $(APP_BUNDLE)/Contents/Info.plist
 	cp Resources/AppIcon.icns $(APP_BUNDLE)/Contents/Resources/AppIcon.icns
 	@# Google OAuth client (gitignored). Without it, Google Calendar sync is disabled.
-	if [ -f Resources/GoogleOAuth.plist ]; then cp Resources/GoogleOAuth.plist $(APP_BUNDLE)/Contents/Resources/; \
-	else echo "Note: Resources/GoogleOAuth.plist missing, Google Calendar sync disabled"; fi
+	if [ "$(WITH_OAUTH)" = 1 ] && [ -f Resources/GoogleOAuth.plist ]; then cp Resources/GoogleOAuth.plist $(APP_BUNDLE)/Contents/Resources/; \
+	else echo "Note: no Google OAuth client in this build, Google Calendar sync disabled"; fi
 	codesign --force --sign - $(APP_BUNDLE)
 	@echo "Built $(APP_BUNDLE)"
+
+# Shareable disk image for people without developer tools: universal binary
+# (Apple silicon + Intel), no Google OAuth client, drag-to-Applications layout.
+# Ad-hoc signed and not notarized, so the first launch needs
+# System Settings -> Privacy & Security -> Open Anyway (see README).
+dmg:
+	$(MAKE) build ARCH=arm64 OBJ=build/obj-arm64
+	$(MAKE) build ARCH=x86_64 OBJ=build/obj-x86_64
+	mkdir -p build/universal
+	lipo -create build/obj-arm64/$(APP_NAME) build/obj-x86_64/$(APP_NAME) -output build/universal/$(APP_NAME)
+	rm -rf build/dmg
+	$(MAKE) app BIN=build/universal/$(APP_NAME) APP_BUNDLE=build/dmg/$(APP_NAME).app WITH_OAUTH=0
+	ln -s /Applications build/dmg/Applications
+	hdiutil create -volname "Prayer Times" -srcfolder build/dmg -format UDZO -ov -o $(DMG)
+	@echo "Built $(DMG)"
 
 install: app
 	-pkill -x $(APP_NAME)
