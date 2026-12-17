@@ -2,6 +2,8 @@
 
 Native macOS menu bar app showing daily prayer times, computed offline.
 
+![Prayer Times in the menu bar: Kaaba icon and 6h39 until the next prayer](docs/images/menu-bar.png)
+
 - Menu bar: next prayer and countdown, e.g. `Asr 14:52 · −1h20`
 - Dropdown: Gregorian and Hijri date, Fajr, Shuruq, Dhuhr, Asr, Maghrib, Isha (next highlighted)
 - Notifications at prayer time and an optional reminder before (default 10 min)

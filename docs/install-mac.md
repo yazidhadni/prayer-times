@@ -68,6 +68,8 @@ There's no window and no Dock icon: Prayer Times lives in the **menu bar**, top 
 as a Kaaba icon with the time left before the next prayer (e.g. `1h20`). Click it to see the day's times
 and open Settings.
 
+![Prayer Times in the menu bar: Kaaba icon and 6h39 until the next prayer](images/menu-bar.png)
+
 On a MacBook with many menu bar icons, it can hide behind the notch. Quit a few other menu bar apps,
 or hold ⌘ and drag icons to reorder them.
 
