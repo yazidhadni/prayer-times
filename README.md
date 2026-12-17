@@ -61,12 +61,18 @@ How it behaves:
 
 ## TODO
 
+Cross-platform distribution (download page, Windows, Linux): see [docs/cross-platform.md](docs/cross-platform.md).
+
 - [ ] Compare times with the official Grande Mosquée de Paris timetable and adjust the angles, high-latitude rule or per-prayer offsets (defaults are 18° / 18°, unconfirmed)
 - [ ] Check midsummer Fajr/Isha (June) against the mosque's timetable: the high-latitude rule decides those times
 - [ ] Check the Hijri date against the mosque's calendar (Umm al-Qura can differ by a day)
 - [ ] Free disk space, update Command Line Tools (≥ 15.3), then build with SwiftPM (`swift build`) again and drop the `swiftc` workaround in the Makefile
 - [ ] Real code signing (Apple developer ID) so macOS stops asking again for location/notification permission after each rebuild
+- [ ] Public macOS download: Developer ID signing + notarization (Apple Developer Program, $99/yr) so a downloaded `.dmg` opens without Gatekeeper warnings; optional auto-update with Sparkle
+- [ ] Landing page to download the app (e.g. GitHub Pages). The repo is private, so release files must be hosted publicly elsewhere or the repo made public
+- [ ] Google OAuth app verification (calendar is a sensitive scope): until verified, other users see an "unverified app" warning and are capped at 100. Or keep calendar sync opt-in
 - [ ] Outlook / Microsoft 365 calendar (Microsoft Graph), reusing `CalendarPlan` from `PrayerCore`
 - [ ] Calendar.app (iCloud, Exchange, any CalDAV account) via EventKit, reusing `CalendarPlan`
 - [ ] iPhone app reusing `PrayerCore`
-- [ ] Web version
+- [ ] Web version (covers Windows, Linux and phones): prayer times with `adhan-js`, the JavaScript port of adhan-swift. Browser notifications only fire reliably while the tab/PWA is open
+- [ ] Windows/Linux tray app: wrap the web version with Tauri (tray icon + native notifications). Windows needs a code-signing certificate to avoid SmartScreen warnings; Linux as AppImage/Flatpak (GNOME hides tray icons without an extension)
