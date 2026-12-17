@@ -18,7 +18,7 @@ CORE_SRC   := $(wildcard Sources/PrayerCore/*.swift)
 APP_SRC    := $(wildcard Sources/PrayerTimesApp/*.swift)
 CHECKS_SRC := $(wildcard Sources/PrayerCoreChecks/*.swift)
 
-.PHONY: all build app install run check clean
+.PHONY: all build app install run check clean icon
 
 all: app
 
@@ -66,6 +66,15 @@ install: app
 
 run: install
 	open $(INSTALL_TO)
+
+# Regenerate Resources/AppIcon.icns from scripts/AppIcon.swift (vector drawing,
+# every size rendered natively). The .icns is committed, so `app` doesn't need this.
+icon:
+	mkdir -p build
+	swiftc $(TARGET) scripts/AppIcon.swift -o build/make-icon
+	rm -rf build/AppIcon.iconset
+	build/make-icon build/AppIcon.iconset
+	iconutil -c icns build/AppIcon.iconset -o Resources/AppIcon.icns
 
 clean:
 	rm -rf build .deps .build
