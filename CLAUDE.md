@@ -11,7 +11,10 @@ Google OAuth setup and the TODO list. iPhone and web versions are planned later.
   with `swiftc` directly; `Package.swift` is kept only for a future toolchain/Xcode.
 - `make check`: runs `Sources/PrayerCoreChecks` (plain executable; XCTest is not available).
   Add a check there for every PrayerCore change. Must print `N passed, 0 failed`.
-- `make app`: builds `build/PrayerTimes.app`, ad-hoc signed. `make run` installs to /Applications and launches.
+- `make app`: builds `build/PrayerTimes.app`, ad-hoc signed, with a timestamp `CFBundleVersion`. `make run` installs
+  to /Applications and launches. Install also re-registers the app with LaunchServices (unregisters the `build/`
+  copy) and restarts Notification Center, which otherwise keeps showing a stale cached icon.
+- `make icon`: regenerates `Resources/AppIcon.icns` from `scripts/AppIcon.swift` (vector drawing). The .icns is committed.
 - adhan-swift 1.5.0 is cloned into `.deps/` by the Makefile. Its `CalculationParameters` angle initializers
   are internal: start from `CalculationMethod.other.params` and set the public fields.
 - A new source file is picked up automatically (Makefile wildcards per target directory).

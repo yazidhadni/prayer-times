@@ -8,6 +8,7 @@ ADHAN_DIR  := .deps/adhan-swift
 OBJ        := build/obj
 APP_BUNDLE := build/$(APP_NAME).app
 INSTALL_TO := /Applications/$(APP_NAME).app
+LSREGISTER := /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 
 TARGET     := -target $(shell uname -m)-apple-macos13.0
 SWIFTC     := swiftc $(TARGET) -O
@@ -51,6 +52,8 @@ app: build
 	mkdir -p $(APP_BUNDLE)/Contents/MacOS $(APP_BUNDLE)/Contents/Resources
 	cp $(OBJ)/$(APP_NAME) $(APP_BUNDLE)/Contents/MacOS/$(APP_NAME)
 	cp Resources/Info.plist $(APP_BUNDLE)/Contents/Info.plist
+	@# Fresh build number so LaunchServices / Notification Center drop their cached icon.
+	/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $$(date +%Y%m%d%H%M%S)" $(APP_BUNDLE)/Contents/Info.plist
 	cp Resources/AppIcon.icns $(APP_BUNDLE)/Contents/Resources/AppIcon.icns
 	@# Google OAuth client (gitignored). Without it, Google Calendar sync is disabled.
 	if [ -f Resources/GoogleOAuth.plist ]; then cp Resources/GoogleOAuth.plist $(APP_BUNDLE)/Contents/Resources/; \
@@ -62,6 +65,11 @@ install: app
 	-pkill -x $(APP_NAME)
 	rm -rf $(INSTALL_TO)
 	cp -R $(APP_BUNDLE) $(INSTALL_TO)
+	@# Only the installed copy should own the bundle id, with its current icon.
+	-$(LSREGISTER) -u $(APP_BUNDLE)
+	$(LSREGISTER) -f $(INSTALL_TO)
+	@# Notification Center caches app icons; restart it to pick up the new one.
+	-killall NotificationCenter usernoted 2>/dev/null
 	@echo "Installed to $(INSTALL_TO)"
 
 run: install
